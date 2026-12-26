@@ -1,0 +1,455 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Management</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body>
+    <div id="toast" class="toast" role="alert" hidden></div>
+    <div id="loader" class="loader"><span aria-label="Loading"></span></div>
+
+    <div id="auth" class="auth" hidden>
+        <aside class="hero">
+            <div class="logo"><b>PM</b> Project Management</div>
+            <div>
+                <h2>Plan the work.<br>Keep the team moving.</h2>
+                <p>One place for your team's account, projects and tasks.</p>
+            </div>
+            <small>Secure sign-in with JSON Web Tokens</small>
+        </aside>
+
+        <main class="auth-main">
+            <button class="icon-button theme-toggle" type="button">Theme</button>
+
+            <section id="login-view" class="auth-box" hidden>
+                <h1>Welcome back</h1>
+                <p class="muted">Sign in to your workspace.</p>
+                <form id="login-form">
+                    <label>Username
+                        <input name="username" autocomplete="username" required>
+                    </label>
+                    <label>Password
+                        <span class="password">
+                            <input name="password" type="password" autocomplete="current-password" required>
+                            <button class="reveal" type="button" aria-pressed="false">Show</button>
+                        </span>
+                    </label>
+                    <button class="button" type="submit">Sign in</button>
+                </form>
+                <p class="switch">New here? <a href="#register">Create an account</a></p>
+            </section>
+
+            <section id="register-view" class="auth-box" hidden>
+                <h1>Create your account</h1>
+                <p class="muted">New accounts start with the Employee role.</p>
+                <form id="register-form">
+                    <div class="row">
+                        <label>First name <input name="first_name" autocomplete="given-name"></label>
+                        <label>Last name <input name="last_name" autocomplete="family-name"></label>
+                    </div>
+                    <label>Username <input name="username" autocomplete="username" required></label>
+                    <label>Email <input name="email" type="email" autocomplete="email" required></label>
+                    <label>Phone (optional) <input name="phone" type="tel" autocomplete="tel" maxlength="15"></label>
+                    <label>Password
+                        <span class="password">
+                            <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+                            <button class="reveal" type="button" aria-pressed="false">Show</button>
+                        </span>
+                    </label>
+                    <meter id="strength" min="0" max="4" low="2" high="3" optimum="4" value="0"></meter>
+                    <small id="strength-text" class="muted">Use at least 8 characters.</small>
+                    <button class="button" type="submit">Create account</button>
+                </form>
+                <p class="switch">Already registered? <a href="#login">Sign in</a></p>
+            </section>
+        </main>
+    </div>
+
+    <div id="app" class="app" hidden>
+        <aside id="sidebar" class="sidebar">
+            <div class="logo"><b>PM</b> Workspace</div>
+            <nav>
+                <a href="#overview" data-page="overview">Overview</a>
+                <a href="#profile" data-page="profile">My profile</a>
+                <a href="#teams" data-page="teams">Teams</a>
+                <a href="#projects" data-page="projects">Projects</a>
+                <a href="#tasks" data-page="tasks">Tasks</a>
+                <a href="#people" data-page="people" id="people-link" hidden>People &amp; roles</a>
+                <a href="#reports" data-page="reports">Reports</a>
+            </nav>
+            <button id="logout-button" class="button ghost" type="button">Log out</button>
+        </aside>
+
+        <div class="content">
+            <header class="topbar">
+                <button id="menu-button" class="icon-button" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
+                <strong id="page-title"></strong>
+                <div class="topbar-right">
+                    <div class="notify">
+                        <button id="bell" class="icon-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notify-panel">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+                            <span id="unread-count" class="unread" hidden></span>
+                        </button>
+                        <section id="notify-panel" class="notify-panel" aria-label="Notifications" hidden>
+                            <header>
+                                <strong>Notifications</strong>
+                                <button id="read-all" class="link-button" type="button">Mark all as read</button>
+                            </header>
+                            <div id="notify-list"></div>
+                        </section>
+                    </div>
+                    <button class="icon-button theme-toggle" type="button">Theme</button>
+                    <span class="avatar small" data-field="initial" aria-hidden="true"></span>
+                </div>
+            </header>
+
+            <main class="page" id="overview-page" hidden>
+                <section class="banner">
+                    <h1><span id="greeting"></span>, <span data-field="name"></span></h1>
+                    <p>Here are your deadlines and account.</p>
+                </section>
+                <div class="grid">
+                    <article class="card stat"><span>Role</span><strong data-field="role"></strong></article>
+                    <article class="card stat"><span>Days as member</span><strong data-field="days"></strong></article>
+                    <article class="card stat"><span>Profile complete</span><strong data-field="percent"></strong></article>
+                </div>
+                <div class="deadlines">
+                    <article class="card">
+                        <div class="deadline-head">
+                            <h3>Overdue <span id="overdue-count" class="badge">0</span></h3>
+                        </div>
+                        <div id="overdue-list"></div>
+                    </article>
+                    <article class="card">
+                        <div class="deadline-head">
+                            <h3>Upcoming <span id="upcoming-count" class="badge">0</span></h3>
+                            <select id="upcoming-days" aria-label="Upcoming period">
+                                <option value="7">Next 7 days</option>
+                                <option value="14">Next 14 days</option>
+                                <option value="30">Next 30 days</option>
+                                <option value="90">Next 90 days</option>
+                            </select>
+                        </div>
+                        <div id="upcoming-list"></div>
+                    </article>
+                </div>
+                <article class="card">
+                    <h3>Profile checklist</h3>
+                    <progress id="completion" max="100" value="0"></progress>
+                    <ul id="checklist" class="checklist"></ul>
+                </article>
+            </main>
+
+            <main class="page" id="teams-page" hidden>
+                <div class="toolbar">
+                    <input id="team-search" type="search" placeholder="Search teams" aria-label="Search teams">
+                    <button id="new-team" class="button" type="button" hidden>New team</button>
+                </div>
+                <div class="summary">
+                    <div class="card stat"><span>Teams</span><strong id="stat-teams">0</strong></div>
+                    <div class="card stat"><span>People</span><strong id="stat-people">0</strong></div>
+                    <div class="card stat"><span>Average team size</span><strong id="stat-average">0</strong></div>
+                </div>
+                <p id="team-status" class="muted"></p>
+                <div id="team-list" class="grid teams"></div>
+            </main>
+
+            <main class="page" id="people-page" hidden>
+                <div class="toolbar">
+                    <input id="people-search" type="search" placeholder="Search people" aria-label="Search people">
+                    <button id="new-user" class="button" type="button">New user</button>
+                </div>
+                <p id="people-status" class="muted"></p>
+                <div id="people-list" class="card people"></div>
+            </main>
+
+            <main class="page" id="projects-page" hidden>
+                <div class="toolbar">
+                    <input id="project-search" type="search" placeholder="Search projects or teams" aria-label="Search projects or teams">
+                    <select id="project-filter" aria-label="Filter by status">
+                        <option value="">All statuses</option>
+                        <option value="PLANNING">Planning</option>
+                        <option value="IN_PROGRESS">In progress</option>
+                        <option value="ON_HOLD">On hold</option>
+                        <option value="COMPLETED">Completed</option>
+                    </select>
+                    <button id="new-project" class="button" type="button" hidden>New project</button>
+                </div>
+                <div id="project-summary" class="summary four"></div>
+                <p id="project-status" class="muted"></p>
+                <div id="project-list" class="grid teams"></div>
+            </main>
+
+            <main class="page wide" id="tasks-page" hidden>
+                <div class="toolbar wrap">
+                    <input id="task-search" type="search" placeholder="Search tasks" aria-label="Search tasks">
+                    <select id="task-project-filter" aria-label="Filter by project"></select>
+                    <select id="task-employee-filter" aria-label="Filter by employee"></select>
+                    <select id="task-status-filter" aria-label="Filter by status">
+                        <option value="">All statuses</option>
+                        <option value="TODO">To do</option>
+                        <option value="IN_PROGRESS">In progress</option>
+                        <option value="REVIEW">Review</option>
+                        <option value="COMPLETED">Completed</option>
+                    </select>
+                    <select id="task-priority-filter" aria-label="Filter by priority">
+                        <option value="">All priorities</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                    <button id="new-task" class="button" type="button" hidden>New task</button>
+                </div>
+                <p id="task-status" class="muted"></p>
+                <div id="board" class="board"></div>
+            </main>
+
+            <main class="page wide" id="reports-page" hidden>
+                <div class="report-head">
+                    <p id="report-status" class="muted" role="status"></p>
+                    <button id="report-refresh" class="button ghost" type="button">Refresh</button>
+                </div>
+                <div id="report-body">
+                    <div id="report-tiles" class="summary four"></div>
+                    <article class="card">
+                        <h3>Tasks by status</h3>
+                        <div id="status-chart"></div>
+                    </article>
+                    <article class="card">
+                        <h3>Project progress</h3>
+                        <div id="project-table" class="table-scroll"></div>
+                    </article>
+                    <article class="card">
+                        <h3>Employee workload</h3>
+                        <p class="muted">Total also counts tasks in review.</p>
+                        <div id="employee-table" class="table-scroll"></div>
+                    </article>
+                    <article class="card">
+                        <h3>Overdue tasks</h3>
+                        <div id="overdue-table" class="table-scroll"></div>
+                    </article>
+                </div>
+            </main>
+
+            <dialog id="detail-dialog" aria-labelledby="detail-title">
+                <header class="detail-header">
+                    <h3 id="detail-title"></h3>
+                    <button id="detail-close" class="icon-button" type="button" aria-label="Close">&#10005;</button>
+                </header>
+                <div class="detail-body">
+                    <dl id="detail-list"></dl>
+                    <section class="comments">
+                        <h4>Comments <span id="comment-count" class="badge">0</span></h4>
+                        <div id="comment-list" aria-live="polite"></div>
+                        <form id="comment-form">
+                            <textarea name="content" rows="3" placeholder="Write a comment..." aria-label="New comment" required></textarea>
+                            <p id="comment-error" class="error" role="alert"></p>
+                            <div class="composer-foot">
+                                <small class="muted">Ctrl + Enter to send</small>
+                                <button class="button" type="submit">Add comment</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            </dialog>
+
+            <dialog id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+                <form method="dialog">
+                    <div class="confirm-icon" aria-hidden="true">!</div>
+                    <h3 id="confirm-title"></h3>
+                    <p id="confirm-text" class="muted"></p>
+                    <div class="confirm-actions">
+                        <button class="button ghost" value="cancel" autofocus>Cancel</button>
+                        <button class="button destructive" value="delete">Delete</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="task-dialog">
+                <h3 id="task-dialog-title"></h3>
+                <form id="task-form">
+                    <label>Title <input name="title" maxlength="200" required></label>
+                    <label>Description <input name="description"></label>
+                    <label>Project <select name="project" required></select></label>
+                    <div class="row">
+                        <label>Status
+                            <select name="status">
+                                <option value="TODO">To do</option>
+                                <option value="IN_PROGRESS">In progress</option>
+                                <option value="REVIEW">Review</option>
+                                <option value="COMPLETED">Completed</option>
+                            </select>
+                        </label>
+                        <label>Priority
+                            <select name="priority">
+                                <option value="LOW">Low</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="HIGH">High</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label>Due date <input name="due_date" type="date" required></label>
+                    <fieldset>
+                        <legend>Assign to</legend>
+                        <div id="task-members"></div>
+                    </fieldset>
+                    <p id="task-error" class="error" role="alert"></p>
+                    <div class="actions">
+                        <button id="task-cancel" class="button ghost" type="button">Cancel</button>
+                        <button class="button" type="submit">Save task</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="project-dialog">
+                <h3 id="project-dialog-title"></h3>
+                <form id="project-form">
+                    <label>Name <input name="name" maxlength="150" required></label>
+                    <label>Description <input name="description"></label>
+                    <label>Team <select name="team" required></select></label>
+                    <div class="row">
+                        <label>Start date <input name="start_date" type="date" required></label>
+                        <label>End date <input name="end_date" type="date" required></label>
+                    </div>
+                    <label>Status
+                        <select name="status">
+                            <option value="PLANNING">Planning</option>
+                            <option value="IN_PROGRESS">In progress</option>
+                            <option value="ON_HOLD">On hold</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                    </label>
+                    <fieldset>
+                        <legend>Members</legend>
+                        <div id="project-members"></div>
+                    </fieldset>
+                    <p id="project-error" class="error" role="alert"></p>
+                    <div class="actions">
+                        <button id="project-cancel" class="button ghost" type="button">Cancel</button>
+                        <button class="button" type="submit">Save project</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="user-dialog">
+                <h3 id="user-dialog-title"></h3>
+                <form id="user-form">
+                    <div class="row">
+                        <label>First name <input name="first_name" autocomplete="off"></label>
+                        <label>Last name <input name="last_name" autocomplete="off"></label>
+                    </div>
+                    <label>Username <input name="username" autocomplete="off" required></label>
+                    <label>Email <input name="email" type="email" autocomplete="off" required></label>
+                    <label>Phone <input name="phone" type="tel" maxlength="15" autocomplete="off"></label>
+                    <label>Role
+                        <select name="role">
+                            <option value="EMPLOYEE">Employee</option>
+                            <option value="MANAGER">Manager</option>
+                            <option value="ADMIN">Admin</option>
+                        </select>
+                    </label>
+                    <label><span id="password-label"></span> <input name="password" type="password" minlength="8" autocomplete="new-password"></label>
+                    <p id="user-error" class="error" role="alert"></p>
+                    <div class="actions">
+                        <button id="user-cancel" class="button ghost" type="button">Cancel</button>
+                        <button class="button" type="submit">Save user</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="profile-dialog" aria-labelledby="profile-dialog-title">
+                <h3 id="profile-dialog-title">Edit profile</h3>
+                <form id="profile-form">
+                    <div class="row">
+                        <label>First name <input name="first_name" maxlength="150" autocomplete="given-name"></label>
+                        <label>Last name <input name="last_name" maxlength="150" autocomplete="family-name"></label>
+                    </div>
+                    <label>Username <input name="username" maxlength="150" autocomplete="username" required></label>
+                    <label>Email <input name="email" type="email" autocomplete="email" required></label>
+                    <label>Phone (optional) <input name="phone" type="tel" maxlength="15" autocomplete="tel"></label>
+                    <p id="profile-error" class="error" role="alert"></p>
+                    <div class="actions">
+                        <button id="profile-cancel" class="button ghost" type="button">Cancel</button>
+                        <button class="button" type="submit">Save changes</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="password-dialog" aria-labelledby="password-dialog-title">
+                <h3 id="password-dialog-title">Change password</h3>
+                <form id="password-form">
+                    <label>Current password
+                        <span class="password">
+                            <input name="current_password" type="password" autocomplete="current-password" required>
+                            <button class="reveal" type="button" aria-pressed="false">Show</button>
+                        </span>
+                    </label>
+                    <label>New password
+                        <span class="password">
+                            <input name="new_password" type="password" autocomplete="new-password" minlength="8" required>
+                            <button class="reveal" type="button" aria-pressed="false">Show</button>
+                        </span>
+                    </label>
+                    <label>Confirm new password
+                        <span class="password">
+                            <input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required>
+                            <button class="reveal" type="button" aria-pressed="false">Show</button>
+                        </span>
+                    </label>
+                    <p id="password-error" class="error" role="alert"></p>
+                    <div class="actions">
+                        <button id="password-cancel" class="button ghost" type="button">Cancel</button>
+                        <button class="button" type="submit">Update password</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="team-dialog">
+                <h3 id="team-dialog-title"></h3>
+                <form id="team-form">
+                    <label>Name <input name="name" maxlength="100" required></label>
+                    <label>Description <input name="description"></label>
+                    <label id="manager-field" hidden>Team lead <select name="manager"></select></label>
+                    <fieldset>
+                        <legend>Members <span id="selected-count" class="muted"></span></legend>
+                        <input id="member-search" type="search" placeholder="Search people" aria-label="Search people">
+                        <div id="member-options"></div>
+                    </fieldset>
+                    <p id="team-error" class="error" role="alert"></p>
+                    <div class="actions">
+                        <button id="team-cancel" class="button ghost" type="button">Cancel</button>
+                        <button class="button" type="submit">Save team</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <main class="page" id="profile-page" hidden>
+                <article class="card">
+                    <div class="profile-head">
+                        <span class="avatar" data-field="initial" aria-hidden="true"></span>
+                        <div>
+                            <h1 data-field="name"></h1>
+                            <span class="badge" data-field="role"></span>
+                        </div>
+                    </div>
+                    <dl>
+                        <dt>Username</dt><dd data-field="username"></dd>
+                        <dt>Role</dt><dd data-field="role"></dd>
+                        <dt>Email</dt><dd data-field="email"></dd>
+                        <dt>Phone</dt><dd data-field="phone"></dd>
+                        <dt>Member since</dt><dd data-field="created"></dd>
+                    </dl>
+                    <div class="actions profile-actions">
+                        <button id="change-password" class="button ghost" type="button">Change password</button>
+                        <button id="edit-profile" class="button" type="button">Edit profile</button>
+                    </div>
+                </article>
+            </main>
+        </div>
+    </div>
+</body>
+</html>
